@@ -51,6 +51,8 @@ class Transcriber:
             segments, _info = self._model.transcribe(
                 audio, language=lang, beam_size=5, vad_filter=True,
                 condition_on_previous_text=False,
+                # A well-punctuated prompt nudges Whisper toward proper casing and punctuation.
+                initial_prompt=PROMPT if lang in (None, "en") else None,
             )
             text = " ".join(s.text.strip() for s in segments)
         return clean_text(text)
@@ -59,9 +61,17 @@ class Transcriber:
 _HALLUCINATIONS = {"thank you.", "thanks for watching!", "you", "thank you for watching.", "."}
 
 
+PROMPT = "Hello, I'm writing a message. Please make sure it's punctuated properly, okay?"
+
+
 def clean_text(text: str) -> str:
     text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"(\s*\.\s*){2,}$", ".", text)        # trailing ". . . ." hallucination
     text = re.sub(r"\s+([,.!?;:])", r"\1", text)
-    if text.lower() in _HALLUCINATIONS:
+    text = re.sub(r"([,!?;:])(?=[A-Za-z])", r"\1 ", text)  # space after punctuation
+    if text.lower().strip(" .") in {h.strip(" .") for h in _HALLUCINATIONS}:
         return ""
+    if text and text[0].islower():
+        text = text[0].upper() + text[1:]
+    text = re.sub(r"\bi\b", "I", text)
     return text

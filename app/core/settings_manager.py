@@ -19,9 +19,9 @@ def config_dir() -> Path:
 
 @dataclass
 class Settings:
-    hotkey: str = "Left Win + Ctrl (hold)"
+    hotkey: str = "Hold Left Win + Ctrl, or double-tap Ctrl"
     microphone: int | None = None  # sounddevice device index; None = system default
-    model: str = "base.en"
+    model: str = "small.en"
     language: str = "en"
     launch_at_startup: bool = False
     sound_feedback: bool = True

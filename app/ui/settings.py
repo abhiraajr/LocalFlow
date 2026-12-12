@@ -15,7 +15,7 @@ from app.core.settings_manager import SettingsManager
 
 log = logging.getLogger(__name__)
 
-MODELS = ["tiny.en", "base.en", "small.en", "base", "small"]
+MODELS = ["base.en", "small.en", "large-v3-turbo", "distil-large-v3", "tiny.en", "small"]
 LANGS = [("English", "en"), ("Auto-detect (multilingual models)", "auto")]
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 

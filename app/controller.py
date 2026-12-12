@@ -6,8 +6,6 @@ import os
 import wave
 
 import numpy as np
-import threading
-import winsound
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QIcon
@@ -20,6 +18,7 @@ from app.speech.transcriber import Transcriber
 from app.system import windows as w
 from app.system.hotkeys import PushToTalk
 from app.system.text_insertion import insert_text
+from app.ui import sounds
 from app.ui.overlay import Overlay
 from app.ui.settings import SettingsWindow
 from app.ui.tray import Tray
@@ -34,10 +33,6 @@ def load_wav_16k(path: str) -> np.ndarray:
         a = np.frombuffer(wf.readframes(wf.getnframes()), np.int16).astype(np.float32) / 32768
     a = a.reshape(-1, ch)[:, 0]
     return np.interp(np.arange(0, len(a), sr / SAMPLE_RATE), np.arange(len(a)), a).astype(np.float32)
-
-
-def beep(freq: int, ms: int) -> None:
-    threading.Thread(target=winsound.Beep, args=(freq, ms), daemon=True).start()
 
 
 class Controller(QObject):
@@ -77,7 +72,7 @@ class Controller(QObject):
     def load_model(self) -> None:
         self.tray.setToolTip("LocalFlow — loading model…")
         self._run(self.transcriber.load,
-                  lambda _: self.tray.setToolTip("LocalFlow — hold Left Win + Ctrl to dictate"),
+                  lambda _: self.tray.setToolTip("LocalFlow — hold Left Win + Ctrl, or double-tap Ctrl"),
                   lambda e: self.tray.showMessage("LocalFlow", f"Model failed to load: {e}"))
 
     # --- dictation ---
@@ -93,13 +88,15 @@ class Controller(QObject):
             self.overlay.set_state("error", f"Microphone: {e}", 3000)
             return
         if self.sm.settings.sound_feedback:
-            beep(880, 60)
-        self.overlay.set_state("recording")
+            sounds.play(sounds.START)
+        self.overlay.set_state("recording", latched=self.hotkey._mode == "latched")
 
     def cancel_recording(self) -> None:
         if not self.recorder.is_recording:
             return
         self.recorder.stop()
+        if self.sm.settings.sound_feedback:
+            sounds.play(sounds.CANCEL)
         self.overlay.set_state("error", "Cancelled", 900)
         log.info("Recording cancelled")
 
@@ -111,7 +108,7 @@ class Controller(QObject):
         if test_wav:
             audio = load_wav_16k(test_wav)
         if self.sm.settings.sound_feedback:
-            beep(660, 60)
+            sounds.play(sounds.STOP)
         if len(audio) < MIN_SECONDS * SAMPLE_RATE:
             self.overlay.set_state("error", "Too short — hold longer", 1200)
             return
@@ -131,7 +128,7 @@ class Controller(QObject):
     def _done(self, text: str) -> None:
         self.busy = False
         if text:
-            self.overlay.set_state("success", text, 1100)
+            self.overlay.set_state("success", text, 650)
         else:
             self.overlay.set_state("error", "No speech detected", 1400)
 

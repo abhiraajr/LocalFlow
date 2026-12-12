@@ -1,4 +1,4 @@
-# LocalFlow v0.1
+# LocalFlow v0.2
 
 Local, free push-to-talk dictation for Windows 11. Hold **Left Win + Ctrl**, speak, release: the text is pasted into the app you were using. Speech recognition runs on your CPU with faster-whisper (`base.en`, int8). No cloud, no API keys.
 
@@ -18,7 +18,8 @@ Or with a console for logs: `.venv\Scripts\python main.py`
 ## Use
 - **Hold Left Win + Ctrl** → overlay shows "Listening" with a waveform.
 - **Release either key** → "Transcribing" → text pasted at the cursor, previous clipboard text restored.
-- **Esc** while holding → cancel.
+- **Double-tap Ctrl** → hands-free recording (small pulsing dot in the pill). **Tap Ctrl once** to stop and paste.
+- **Esc** while recording → cancel.
 - Tray icon → right-click for Settings / Quit (double-click opens Settings).
 
 Settings: `%APPDATA%\LocalFlow\settings.json`. Log: `%APPDATA%\LocalFlow\localflow.log`. Recordings are never saved to disk.
